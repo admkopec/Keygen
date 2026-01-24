@@ -9,6 +9,8 @@ import Glibc
 #endif
 
 final class KeygenTests: XCTestCase {
+    private let outputBufferSize = 4096
+    
     func testSymmetricKeyBitCount() throws {
         // Test various key sizes to ensure the generated symmetric key
         // from Keygen has the correct number of bits
@@ -31,7 +33,10 @@ final class KeygenTests: XCTestCase {
             
             // Parse and run the Keygen command with the specified bits
             do {
-                var command = try Keygen.parseAsRoot(["--bits", "\(bits)"]) as! Keygen
+                guard var command = try Keygen.parseAsRoot(["--bits", "\(bits)"]) as? Keygen else {
+                    XCTFail("Failed to cast parsed command to Keygen for \(bits) bits")
+                    continue
+                }
                 command.run()
             } catch {
                 XCTFail("Failed to parse or run Keygen with \(bits) bits: \(error)")
@@ -40,7 +45,7 @@ final class KeygenTests: XCTestCase {
             
             // Read the output
             fflush(stdout)
-            var buffer = [UInt8](repeating: 0, count: 4096)
+            var buffer = [UInt8](repeating: 0, count: outputBufferSize)
             let bytesRead = read(pipe[0], &buffer, buffer.count)
             close(pipe[0])
             
